@@ -3,6 +3,7 @@ import { Icon } from 'astro-icon/components';
 import site from '../data/site.json';
 import { groups, lines } from '../data/lines';
 import { waLink } from '../lib/links';
+import QrTool from './QrTool.astro';
 
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/index';
 const isProducts = ['/products', ...lines.map((l) => l.href.replace('.html', ''))].includes(path);
@@ -46,6 +47,10 @@ const current = (href: string) => (path === href.replace('.html', '') ? 'page' :
       <a class="nav-link" href="/aboutus" aria-current={current('/aboutus')}>About us</a>
       <a class="nav-link" href="/contact" aria-current={current('/contact')}>Contact us</a>
     </nav>
+
+    <button class="qr-btn" type="button" data-qr-open hidden aria-label="QR codes for the website's pages" title="QR codes">
+      <Icon name="ph:qr-code" aria-hidden="true" />
+    </button>
 
     <button class="theme-btn" type="button" data-theme-cycle aria-label="Colour theme: follows your device">
       <Icon name="ph:circle-half-tilt" class="t-auto" aria-hidden="true" />
@@ -95,6 +100,9 @@ const current = (href: string) => (path === href.replace('.html', '') ? 'page' :
     <a class="btn menu-cta" href={waLink()} target="_blank" rel="noopener" style="--i:9">
       WhatsApp us <span class="btn-icon"><Icon name="ph:whatsapp-logo" aria-hidden="true" /></span>
     </a>
+    <button class="btn btn-quiet menu-qr" type="button" data-qr-open hidden style="--i:9">
+      QR codes <span class="btn-icon"><Icon name="ph:qr-code" aria-hidden="true" /></span>
+    </button>
     <div class="menu-theme" role="group" aria-label="Colour theme" style="--i:10">
       <button type="button" data-theme-set="auto">Device</button>
       <button type="button" data-theme-set="light">Light</button>
@@ -102,6 +110,8 @@ const current = (href: string) => (path === href.replace('.html', '') ? 'page' :
     </div>
   </nav>
 </div>
+
+<QrTool />
 
 <script>
   const nav = document.querySelector('[data-nav]')!;
@@ -240,6 +250,7 @@ const current = (href: string) => (path === href.replace('.html', '') ? 'page' :
     color: var(--ink-2);
     font: 500 0.98rem/1 var(--font-body);
     text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
     transition:
       color 0.3s var(--ease),
@@ -426,6 +437,50 @@ const current = (href: string) => (path === href.replace('.html', '') ? 'page' :
       transform 0.3s var(--ease);
   }
 
+  .qr-btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background-color 0.3s var(--ease);
+  }
+
+  .qr-btn[hidden],
+  .menu-qr[hidden] {
+    display: none;
+  }
+
+  .qr-btn:hover {
+    background: var(--gold-soft);
+  }
+
+  .qr-btn :global(svg) {
+    width: 20px;
+    height: 20px;
+  }
+
+  .menu-qr {
+    align-self: flex-start;
+    margin-top: 12px;
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.6s var(--ease),
+      transform 0.6s var(--ease);
+    transition-delay: 0.48s;
+  }
+
+  .menu:global(.is-open) .menu-qr {
+    opacity: 1;
+    transform: none;
+  }
+
   .theme-btn:hover {
     background: var(--gold-soft);
   }
@@ -577,9 +632,19 @@ const current = (href: string) => (path === href.replace('.html', '') ? 'page' :
     overflow: hidden;
   }
 
+  @media (max-width: 1120px) {
+    .nav-row {
+      gap: 12px;
+    }
+    .nav-link {
+      padding-inline: 10px;
+    }
+  }
+
   @media (max-width: 960px) {
     .nav-links,
     .nav-cta,
+    .qr-btn,
     .theme-btn {
       display: none !important;
     }

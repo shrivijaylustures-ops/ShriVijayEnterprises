@@ -18,7 +18,7 @@ export const GET: APIRoute = async () => {
   out.push('## About', '');
   out.push('- Founded in 1975 by Late Mr. Umesh Agarwal, a metallurgical engineer from IIT Bombay. Run today by Mr. Hemant Agarwal (Managing Director).');
   out.push('- Customers: ceramic manufacturers, glassware producers, decorative ware makers, giftware and tableware brands across India.');
-  out.push('- Fired samples are available on request; screen colours are approximate.', '');
+  out.push('- Samples are available on request; screen colours are approximate.', '');
 
   out.push('## Product ranges', '');
   for (const g of groups) {
