@@ -279,6 +279,46 @@ await page.waitForSelector('.result-icon.ok', { timeout: 20000 });
 ok(json('src/data/site.json').hours === 'Mon to Sat, 10 am to 7 pm', 'after "get latest", publishing works');
 await page.click('#pubDone');
 
+// --- an old, unchanged session must not undo a publish made elsewhere (bug seen on 13 Dec 2026) ---
+{
+  const old = await ctx.newPage();
+  await old.goto(UI + '/');
+  await old.waitForSelector('.side-btn');
+  await old.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); // closing the window saves the draft
+  await old.evaluate(() => flushDraft());
+  await old.close();
+  // Someone else publishes a category change from another device.
+  const c = json('src/data/categories.json');
+  c.categories.inglaze.summary = 'Changed on the phone.';
+  writeFileSync(join(site, 'src/data/categories.json'), JSON.stringify(c, null, 2) + '\n');
+  const again = await ctx.newPage();
+  await again.goto(UI + '/');
+  await again.waitForSelector('.side-btn');
+  await again.waitForTimeout(300);
+  ok((await again.textContent('#status')).includes('Everything is on the website'), `reopening after someone else published shows no changes (${await again.textContent('#status')})`);
+  ok(await again.evaluate(() => S.work['src/data/categories.json'].categories.inglaze.summary === 'Changed on the phone.'), 'the newer website is kept, not the old copy');
+  // A real edit still survives, and is moved onto a newer website.
+  await again.click('[data-view=contact]');
+  await again.fill('#contactForm [name=hours]', 'Edited hours');
+  await again.waitForTimeout(500);
+  await again.close();
+  const c2 = json('src/data/categories.json');
+  c2.categories.inglaze.summary = 'Changed on the phone again.';
+  writeFileSync(join(site, 'src/data/categories.json'), JSON.stringify(c2, null, 2) + '\n');
+  const s2 = json('src/data/site.json');
+  s2.emails = [...s2.emails.slice(0, 1), 'other@example.com'];
+  writeFileSync(join(site, 'src/data/site.json'), JSON.stringify(s2, null, 2) + '\n');
+  const third = await ctx.newPage();
+  await third.goto(UI + '/');
+  await third.waitForSelector('.side-btn');
+  await third.waitForTimeout(300);
+  const st = await third.evaluate(() => ({ n: changes().length, hours: S.work['src/data/site.json'].hours, email: S.work['src/data/site.json'].emails[1], summary: S.work['src/data/categories.json'].categories.inglaze.summary }));
+  ok(st.n === 1 && st.hours === 'Edited hours' && st.email === 'other@example.com' && st.summary === 'Changed on the phone again.', `a real unpublished edit is kept and moved onto the newer website (${JSON.stringify(st)})`);
+  await third.click('#undoAll');
+  await third.click('#confirmYes');
+  await third.close();
+}
+
 // --- phone size ---
 const phone = await browser.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
 await phone.route('https://raw.githubusercontent.com/**', (route) => route.fulfill({ status: 404, body: '' }));

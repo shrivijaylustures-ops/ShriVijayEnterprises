@@ -180,10 +180,20 @@ function saveDraft() {
 
 // The draft keeps the edited copies plus the version they started from, so the edits can be
 // moved onto a newer website if it changes before they are published.
+// Only files that were really changed are kept; with no changes the draft is empty, so an old copy of the
+// website can never come back later as "changes" (that once undid a publish made from another device).
 function draftBody() {
+  const files = changedFiles();
+  if (!files.length) return {};
   const base = {};
-  for (const p of changedFiles()) base[p] = S.base[p];
-  return { work: S.work, base, baseShas: S.baseShas, seq: S.seq };
+  const work = {};
+  const baseShas = {};
+  for (const p of files) {
+    base[p] = S.base[p];
+    work[p] = S.work[p];
+    baseShas[p] = S.baseShas[p];
+  }
+  return { work, base, baseShas, seq: S.seq };
 }
 
 function flushDraft() {
@@ -208,24 +218,30 @@ async function loadAll() {
     S.base[path] = withIds(f.content);
     S.baseShas[path] = f.sha;
   }
-  if (r.draft && r.draft.work) {
-    S.work = r.draft.work;
-    S.seq = r.draft.seq || 0;
-    const oldShas = r.draft.baseShas || {};
-    S.stale = Object.keys(S.base).some((p) => oldShas[p] && oldShas[p] !== S.baseShas[p] && !same(S.base[p], S.work[p]));
-    if (S.stale) {
-      // The website changed since these edits were made: move the edits onto the latest version.
-      S.work = rebase({ ...S.base, ...(r.draft.base || {}) }, S.work, S.base);
-      S.stale = false;
-      toast('The website was updated since you last worked. Your unpublished changes were kept.');
-    } else {
-      S.baseShas = { ...S.baseShas, ...oldShas };
+  S.work = clone(S.base);
+  // Put back the unpublished edits: only the files the draft says were changed, each from the version it
+  // started from. If the website changed since, the edits are moved onto the newest version.
+  const d = r.draft || {};
+  const edited = Object.keys(d.base || {}).filter((p) => d.work?.[p] !== undefined);
+  if (edited.length) {
+    S.seq = d.seq || 0;
+    const oldShas = d.baseShas || {};
+    let moved = false;
+    for (const p of [...edited.filter((x) => x === FILES.categories), ...edited.filter((x) => x !== FILES.categories)]) {
+      if (S.base[p] === undefined) S.base[p] = Array.isArray(d.base[p]) ? [] : clone(d.base[p]);
+      if ((oldShas[p] || null) === (S.baseShas[p] || null)) {
+        S.work[p] = d.work[p];
+      } else {
+        S.work[p] = rebase({ [p]: d.base[p] }, { [p]: d.work[p] }, { [p]: S.base[p] })[p];
+        moved = true;
+      }
     }
-    for (const p of Object.keys(S.base)) if (S.work[p] === undefined) S.work[p] = clone(S.base[p]);
-    // Categories added in the draft but not yet published start from an empty list.
-    for (const id of catIds()) if (S.base[productPath(id)] === undefined) S.base[productPath(id)] = [];
-  } else {
-    S.work = clone(S.base);
+    if (moved) toast('The website was updated since you last worked. Your unpublished changes were kept.');
+  }
+  // Categories added in the draft but not yet published start from an empty list.
+  for (const id of catIds()) {
+    if (S.base[productPath(id)] === undefined) S.base[productPath(id)] = [];
+    if (S.work[productPath(id)] === undefined) S.work[productPath(id)] = [];
   }
   if (!sections().some((x) => x.id === S.view)) S.view = catIds()[0] || 'help';
   render();
