@@ -1,5 +1,19 @@
 [
   {
+    "name": "Cerium Oxide",
+    "hex": "#C7C4AC",
+    "image": "resources/glass-lined-pigments/cerium-oxide-999e25.jpg",
+    "stock": "in",
+    "range": "glass-lined-pigments"
+  },
+  {
+    "name": "Chrome Oxide Green",
+    "hex": "#2B5828",
+    "image": "resources/glass-lined-pigments/chrome-oxide-green-60b5cd.jpg",
+    "stock": "in",
+    "range": "glass-lined-pigments"
+  },
+  {
     "name": "AlCo Cobalt Blue",
     "hex": "#174077",
     "image": "resources/glass-lined-pigments/cobalt-blue-c13177.jpg",
